@@ -116,6 +116,12 @@ case_occurrences_data as (
         case
             when (date_of_case_closure is NULL) then 'no' else 'yes'
         end as case_is_closed,
+        -- SHOFCO's own closure flag, set by the Case Closure form (1 = closed).
+        -- CommCare's built-in "closed" flag is NOT used for this, so it often stays false.
+        case
+            when trim(case_closure_status) = '1' then 'yes'
+            else 'no'
+        end as case_closure_status,
         is_the_case_proceeding_to_court,
         case
             when
@@ -180,6 +186,7 @@ select distinct
     cases.incident_report_constituency_code,
     cases.incident_report_county_code,
     cases.case_is_closed,
+    cases.case_closure_status,
     cases.is_the_case_proceeding_to_court,
     cases.case_still_in_court,
     cases.date_of_court_followup,

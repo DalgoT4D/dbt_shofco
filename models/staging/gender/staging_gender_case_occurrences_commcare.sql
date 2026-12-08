@@ -16,6 +16,7 @@
     "case_assignment_date": "case_assignment_date",
     "case_closure_other_reason": "case_closure_other_reason",
     "case_closure_reason": "case_closure_reason",
+    "case_closure_status": "case_closure_status",
     "case_intake_date": "case_intake_date",
     "case_number": "case_number",
     "case_summary_notes": "case_summary_notes",
@@ -98,7 +99,15 @@ deduplicated as (
     partition_by='case_id',
     order_by='indexed_on desc',
    )
-}})
+}}),
+
+-- Confirmed CommCare test cases (seed: seeds/gbv_test_case_ids.csv).
+-- They are closed/archived in CommCare but remain in the extracted data,
+-- so they are excluded here and therefore from every downstream model and dashboard.
+test_cases as (
+    select distinct trim(case_id) as case_id
+    from {{ ref('gbv_test_case_ids') }}
+)
 
 -- Use validate_date macro to clean date_of_police_followup_update
 -- Staff names and invalid values will be returned as NULL by the macro
@@ -117,6 +126,7 @@ select
         case_assignment_date,
         case_closure_other_reason,
         case_closure_reason,
+        case_closure_status,
         case_intake_date,
         case_number,
         case_summary_notes,
@@ -185,3 +195,4 @@ select
         conviction_comments,
         {{ validate_date("date_of_police_followup_update") }} as date_of_police_followup_update
 from deduplicated
+where case_id not in (select case_id from test_cases)
